@@ -1,0 +1,8 @@
+node_modules/
+dist/
+docs/
+.claude/
+.env
+*.db
+*.db-journal
+.turbo

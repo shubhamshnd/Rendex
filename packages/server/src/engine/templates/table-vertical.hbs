@@ -1,0 +1,25 @@
+<div style="grid-column: {{gridColumn}}; grid-row: {{gridRow}}; overflow: hidden;">
+  <table>
+    <colgroup>
+      {{#each columns}}
+      <col width="{{this.width}}px">
+      {{/each}}
+    </colgroup>
+    <thead>
+      <tr>
+        {{#each columns}}
+        <th style="text-align: {{this.align}};">{{this.label}}</th>
+        {{/each}}
+      </tr>
+    </thead>
+    <tbody>
+      {{#each rows}}
+      <tr style="height: {{../rowHeight}}px;">
+        {{#each ../columns}}
+        <td style="text-align: {{this.align}};">{{lookup (lookup ../../rows @../index) this.field}}</td>
+        {{/each}}
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+</div>

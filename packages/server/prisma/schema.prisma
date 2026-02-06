@@ -1,0 +1,40 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Report {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  layout      Json
+  parameters  Json
+  version     Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  queries     Query[]
+}
+
+model DataSource {
+  id         String   @id @default(uuid())
+  name       String
+  type       String   // 'postgres' | 'mysql' | 'sqlite'
+  connection Json     // { host, port, database, user, password }
+  createdAt  DateTime @default(now())
+  queries    Query[]
+}
+
+model Query {
+  id           String     @id @default(uuid())
+  name         String
+  reportId     String
+  dataSourceId String
+  sql          String
+  parameters   Json
+  report       Report     @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  dataSource   DataSource @relation(fields: [dataSourceId], references: [id])
+}

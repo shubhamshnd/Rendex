@@ -1,0 +1,348 @@
+Objective
+
+Build a custom, API-driven reporting engine similar to SSRS, capable of:
+
+Designing reports using drag & drop layout
+
+Supporting only two visual types:
+
+Vertical tables (row-oriented)
+
+Horizontal tables (column-oriented)
+
+Supporting text elements
+
+Connecting to PostgreSQL, MySQL, SQLite
+
+Rendering reports as HTML first
+
+Exporting reports to Excel and PDF
+
+Executing reports via REST API with runtime parameters
+
+Supporting column widths, row heights, alignment, max rows/columns
+
+Producing DPR-style operational reports
+
+STEP 1️⃣ — Core Architectural Rules
+
+HTML is the source of truth
+
+All layout and visuals are JSON-driven
+
+No charts, no canvas, no SVG
+
+All tables must be real <table> elements
+
+Widths & heights must be absolute (px)
+
+Runtime parameters must be validated before SQL execution
+
+STEP 2️⃣ — Technology Stack (Node.js)
+Backend (Report Engine)
+Concern	Tech
+Runtime	Node.js 20+
+Framework	NestJS (preferred) or Express
+DB ORM	Prisma (metadata only)
+SQL Execution	Knex.js
+Templating	Handlebars
+HTML → PDF	Playwright
+HTML → Excel	ExcelJS
+Auth	JWT
+Validation	Zod
+Caching	Redis
+Queue (optional)	BullMQ
+Frontend (Builder)
+Concern	Tech
+Framework	React
+Drag/Resize	interact.js
+Grid	CSS Grid
+State	Zustand
+JSON Editor	Monaco
+Preview	iframe (HTML render)
+STEP 3️⃣ — Database Schema (Metadata Only)
+reports
+CREATE TABLE reports (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT,
+  layout JSONB NOT NULL,
+  parameters JSONB NOT NULL,
+  version INT DEFAULT 1,
+  created_at TIMESTAMP,
+  updated_at TIMESTAMP
+);
+
+data_sources
+CREATE TABLE data_sources (
+  id UUID PRIMARY KEY,
+  type TEXT CHECK (type IN ('postgres','mysql','sqlite')),
+  connection JSONB NOT NULL,
+  created_at TIMESTAMP
+);
+
+queries
+CREATE TABLE queries (
+  id UUID PRIMARY KEY,
+  report_id UUID,
+  data_source_id UUID,
+  sql TEXT NOT NULL,
+  parameters JSONB NOT NULL
+);
+
+STEP 4️⃣ — Report Layout JSON Schema
+Top-Level Layout
+{
+  "page": {
+    "size": "A4",
+    "orientation": "landscape",
+    "margin": 10
+  },
+  "grid": {
+    "columns": 24,
+    "rowHeight": 30
+  },
+  "elements": []
+}
+
+STEP 5️⃣ — Visual Elements Schema
+5.1 Text Element
+{
+  "id": "text_1",
+  "type": "text",
+  "content": "SOUTH WEST PORT LTD. – IMPORT OPERATIONS",
+  "style": {
+    "fontSize": 16,
+    "fontWeight": "bold",
+    "align": "center",
+    "background": "#ffff99"
+  },
+  "position": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 2
+  }
+}
+
+5.2 Vertical Table (Row-Based)
+{
+  "id": "table_vertical_1",
+  "type": "table_vertical",
+  "dataSource": "query_discharge",
+
+  "maxRows": 15,
+  "rowHeight": 28,
+
+  "columns": [
+    {
+      "field": "date",
+      "label": "Date",
+      "width": 80,
+      "align": "center"
+    },
+    {
+      "field": "cargo",
+      "label": "Cargo",
+      "width": 160,
+      "align": "left"
+    },
+    {
+      "field": "qty",
+      "label": "Qty (MT)",
+      "width": 90,
+      "align": "right"
+    }
+  ],
+
+  "position": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 10
+  }
+}
+
+5.3 Horizontal Table (Column-Based)
+{
+  "id": "table_horizontal_1",
+  "type": "table_horizontal",
+  "dataSource": "query_rakes",
+
+  "maxColumns": 6,
+
+  "labelColumn": {
+    "width": 140,
+    "align": "left"
+  },
+
+  "dataColumnWidth": 110,
+
+  "rows": [
+    {
+      "label": "Rake No",
+      "field": "rake_no",
+      "height": 26
+    },
+    {
+      "label": "Placed At",
+      "field": "placed_at",
+      "height": 26
+    }
+  ],
+
+  "position": {
+    "x": 0,
+    "y": 15,
+    "w": 24,
+    "h": 6
+  }
+}
+
+STEP 6️⃣ — Parameters Schema
+{
+  "Date": {
+    "type": "date",
+    "required": true
+  },
+  "VesselId": {
+    "type": "string",
+    "required": false
+  }
+}
+
+STEP 7️⃣ — SQL Query Definition
+SELECT
+  discharge_date AS date,
+  cargo_name AS cargo,
+  quantity_mt AS qty
+FROM vessel_discharge
+WHERE discharge_date = :Date;
+
+STEP 8️⃣ — Report Execution API
+Endpoint
+POST /api/reports/:id/run
+
+Request
+{
+  "parameters": {
+    "Date": "2025-09-13"
+  },
+  "format": "html"
+}
+
+Response
+{
+  "reportId": "dpr_001",
+  "generatedAt": "2025-09-13T10:30:00Z",
+  "html": "<html>...</html>"
+}
+
+STEP 9️⃣ — Runtime Execution Flow
+
+Validate parameters (Zod)
+
+Fetch report definition
+
+Fetch SQL queries
+
+Bind parameters safely
+
+Execute queries via Knex
+
+Bind datasets to elements
+
+Render HTML using Handlebars
+
+Return HTML / export
+
+STEP 🔟 — HTML Rendering Rules
+Layout
+
+CSS Grid for positioning
+
+Grid columns = report grid
+
+Row height fixed
+
+Tables
+
+<table>, <thead>, <tbody>
+
+<colgroup> for widths
+
+Inline styles for height
+
+STEP 1️⃣1️⃣ — Excel Export
+
+Parse HTML tables
+
+Map <colgroup> → Excel column width
+
+Map <tr height> → Excel row height
+
+Export via ExcelJS
+
+STEP 1️⃣2️⃣ — PDF Export
+
+Load HTML in Playwright
+
+Apply print CSS
+
+Export to PDF
+
+STEP 1️⃣3️⃣ — Frontend Builder Rules
+
+Resize columns → update JSON widths
+
+Resize rows → update JSON heights
+
+Drag elements → update position
+
+Snap to grid
+
+Live HTML preview
+
+STEP 1️⃣4️⃣ — Non-Negotiable Constraints
+
+No dynamic DOM resizing at runtime
+
+No percentage widths
+
+No implicit columns
+
+No hardcoded SQL
+
+No unvalidated parameters
+
+Deliverables
+
+Node.js Report Engine API
+
+JSON-based Report Definitions
+
+Drag & Drop Builder
+
+API callable reports
+
+DPR-style printable reports
+
+Final Note
+
+This design:
+
+Is SSRS-like, not SSRS-complex
+
+Is Excel-first, not dashboard-first
+
+Is operations-report friendly
+
+Will scale to hundreds of reports
+
+If you want next:
+
+I can generate a full DPR report JSON
+
+Or a NestJS module structure
+
+Or exact Handlebars templates
